@@ -11,7 +11,7 @@ if [ -d "${MINGW_W64_HOME}" ]; then
 	return 0
 fi
 
-declare -r MINGW_W64_CROSS_TAG="$(jq --raw-output '.tag_name' <<< "$(curl --retry 10 --retry-delay 3 --silent --url 'https://api.github.com/repos/AmanoTeam/Senna/releases/latest')")"
+declare -r MINGW_W64_CROSS_TAG="$(jq --raw-output '.tag_name' <<< "$(curl --retry 10 --retry-delay 3 --silent --url 'https://api.github.com/repos/AmanoTeam/mingw-gcc-cross/releases/latest')")"
 declare -r MINGW_W64_CROSS_TARBALL='/var/tmp/mingw-gcc-cross.tar.xz'
 declare -r MINGW_W64_CROSS_URL="https://github.com/AmanoTeam/mingw-gcc-cross/releases/download/${MINGW_W64_CROSS_TAG}/x86_64-linux-gnu.tar.xz"
 
