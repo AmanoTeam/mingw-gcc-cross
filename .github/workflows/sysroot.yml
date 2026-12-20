@@ -37,13 +37,13 @@ jobs:
         CRTDLL: ${{ matrix.crtdll }}
       run: |
         declare -r MINGW_TAG='gcc-16'
-        declare -r MINGW_TARBALL='/tmp/toolchain.tar.xz'
+        declare -r MINGW_TARBALL='/var/tmp/toolchain.tar.xz'
         declare -r MINGW_URL="https://github.com/AmanoTeam/MinGW-w64/releases/download/${MINGW_TAG}/x86_64-unknown-linux-gnu.tar.xz"
         
         curl --connect-timeout '10' --retry '15' --retry-all-errors --fail --silent --location --url "${MINGW_URL}" --output "${MINGW_TARBALL}"
         tar --directory="$(dirname "${MINGW_TARBALL}")" --extract --file="${MINGW_TARBALL}"
         
-        export MINGW_HOME='/tmp/mingw-gcc-cross'
+        export MINGW_HOME='/var/tmp/mingw-gcc-cross'
         export PATH="${MINGW_HOME}/bin:${PATH}"
         
         export CMAKE_TOOLCHAIN_FILE="${MINGW_HOME}/usr/local/share/mingw/cmake/${{ matrix.target }}.cmake"
@@ -61,9 +61,9 @@ jobs:
         
         while read file; do
             logs+="${file} "
-        done <<< $(find "/tmp" -wholename '*.log' -o -wholename '*.yaml')
+        done <<< $(find "/var/tmp" -wholename '*.log' -o -wholename '*.yaml')
         
-        tar --create --file=- ${logs} | xz --threads='0' --compress -9 > '/tmp/logs.tar.xz'
+        tar --create --file=- ${logs} | xz --threads='0' --compress -9 > '/var/tmp/logs.tar.xz'
     - name: Upload logs
       if:  always()
       uses: actions/upload-artifact@main
@@ -71,13 +71,13 @@ jobs:
         name: ${{ matrix.target }}-logs
         if-no-files-found: error
         path: |
-            /tmp/logs.tar.xz
+            /var/tmp/logs.tar.xz
     - name: Create release
       uses: softprops/action-gh-release@master
       with:
         tag_name: sysroot
         name: MinGW-w64 system roots
-        files: /tmp/*-w64-*.tar.xz*
+        files: /var/tmp/*-w64-*.tar.xz*
         draft: false
         prerelease: false
         fail_on_unmatched_files: true

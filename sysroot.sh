@@ -4,12 +4,12 @@ set -eu
 
 declare -r workdir="${PWD}"
 
-declare -r sysroot_directory="/tmp/${CROSS_COMPILE_TRIPLET}-${CRTDLL}"
+declare -r sysroot_directory="/var/tmp/${CROSS_COMPILE_TRIPLET}-${CRTDLL}"
 
 declare extra_flags=''
 declare winnt='0x0601'
 
-cd /tmp
+cd /var/tmp
 
 git clone https://git.code.sf.net/p/mingw-w64/mingw-w64
 
@@ -70,4 +70,4 @@ tar \
 			--compress \
 			-9 > "${tarball_filename}"
 
-sha256sum "${tarball_filename}" | sed 's|/tmp/||' > "${tarball_filename}.sha256"
+sha256sum "${tarball_filename}" | sed 's|/var/tmp/||' > "${tarball_filename}.sha256"
