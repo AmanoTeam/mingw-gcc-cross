@@ -594,16 +594,13 @@ rm --force --recursive ./*
 cmake \
 	-S "${nz_directory}" \
 	-B "${PWD}" \
+	-DNOUZEN_LTO='ON' \
 	-DCMAKE_C_FLAGS="${ccflags}" \
 	-DCMAKE_CXX_FLAGS="${ccflags}" \
 	-DCMAKE_INSTALL_PREFIX="${nz_prefix}"
 
 cmake --build "${PWD}" -- --jobs='1'
 cmake --install "${PWD}" --strip
-
-mkdir --parent "${toolchain_directory}/lib/nouzen"
-mv "${nz_prefix}/lib/"* "${toolchain_directory}/lib/nouzen"
-rmdir "${nz_prefix}/lib"
 
 [ -d "${ninja_directory}/build" ] || mkdir "${ninja_directory}/build"
 
@@ -909,12 +906,6 @@ for triplet in "${targets[@]}"; do
 		
 		mkdir \
 			--parent \
-			"${toolchain_directory}/${triplet}/lib/nouzen/lib"
-		
-		ln \
-			--symbolic \
-			--relative \
-			"${toolchain_directory}/lib/nouzen/lib"* \
 			"${toolchain_directory}/${triplet}/lib/nouzen/lib"
 		
 		mkdir \
