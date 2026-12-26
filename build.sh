@@ -55,7 +55,7 @@ declare -r coreutils_tarball="${build_directory}/coreutils.tar.xz"
 declare -r coreutils_directory="${build_directory}/coreutils-9.12"
 
 declare -r yasm_tarball="${build_directory}/yasm.tar.gz"
-declare -r yasm_directory="${build_directory}/yasm-1.3.0"
+declare -r yasm_directory="${build_directory}/yasm-master"
 
 declare -r ninja_tarball="${build_directory}/ninja.tar.gz"
 declare -r ninja_directory="${build_directory}/ninja-1.12.1"
@@ -316,7 +316,7 @@ fi
 
 if ! [ -f "${yasm_tarball}" ]; then
 	curl \
-		--url 'https://deb.debian.org/debian/pool/main/y/yasm/yasm_1.3.0.orig.tar.gz' \
+		--url 'https://github.com/yasm/yasm/archive/master.tar.gz' \
 		--retry '30' \
 		--retry-delay '0' \
 		--retry-all-errors \
@@ -551,7 +551,7 @@ cd "${yasm_directory}/build"
 	CXXFLAGS="${ccflags}" \
 	LDFLAGS="${linkflags}"
 
-make all --jobs
+make all --jobs='1'
 make install
 
 [ -d "${coreutils_directory}/build" ] || mkdir "${coreutils_directory}/build"
