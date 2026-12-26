@@ -684,6 +684,12 @@ for triplet in "${targets[@]}"; do
 	declare target="${triplet/-msvcrt/}"
 	target="${target/-ucrt/}"
 	
+	declare threads='posix'
+	
+	if [[ "${target}" = 'aarch64-w64-mingw32' ]]; then
+		threads='win32'
+	fi
+	
 	if ! (( is_native )); then
 		extra_configure_flags+=" --with-cross-host=${CROSS_COMPILE_TRIPLET}"
 		extra_configure_flags+=" --with-toolexeclibdir=${toolchain_directory}/${triplet}/lib/"
@@ -797,7 +803,7 @@ for triplet in "${targets[@]}"; do
 		--enable-lto \
 		--enable-plugin \
 		--enable-shared \
-		--enable-threads='win32' \
+		--enable-threads="${threads}" \
 		--enable-libstdcxx-threads \
 		--enable-libssp \
 		--enable-host-pie \
