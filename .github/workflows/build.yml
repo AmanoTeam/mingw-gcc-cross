@@ -107,6 +107,10 @@ jobs:
     strategy:
       matrix:
         target: [
+          # Windows
+          'x86_64-w64-mingw32',
+          'i686-w64-mingw32',
+          
           # macOS
           'aarch64-unknown-apple-darwin',
           'x86_64-unknown-apple-darwin',
@@ -258,6 +262,11 @@ jobs:
             export PATH="${PINO_HOME}/bin:${PATH}"
             
             source "${PINO_HOME}/build/autotools/${{ matrix.target }}.sh"
+        elif [[ '${{ matrix.target }}' = *'-mingw32' ]]; then
+            export MINGW_HOME='/var/tmp/mingw-gcc-cross-toolchain'
+            export PATH="${MINGW_HOME}/bin:${PATH}"
+            
+            source "${MINGW_HOME}/build/autotools/${{ matrix.target }}.sh"
         elif [[ '${{ matrix.target }}' = *'-darwin' ]]; then
             curl \
                 --silent \
