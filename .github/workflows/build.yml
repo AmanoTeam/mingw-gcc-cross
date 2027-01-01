@@ -199,6 +199,8 @@ jobs:
             
             export OBGGCC_ARM_MODE='true'
             
+            export OBGGCC_LTO='full'
+            
             export OBGGCC_HOME='/var/tmp/obggcc'
             export PATH="${OBGGCC_HOME}/bin:${PATH}"
             
@@ -252,6 +254,8 @@ jobs:
             
             source "${PINO_HOME}/build/autotools/${{ matrix.target }}.sh"
         elif [[ '${{ matrix.target }}' = *'-mingw32' ]]; then
+            export MINGW_LTO='full'
+            
             export MINGW_HOME='/var/tmp/mingw-gcc-cross-toolchain'
             export PATH="${MINGW_HOME}/bin:${PATH}"
             

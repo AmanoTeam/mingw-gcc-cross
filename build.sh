@@ -91,6 +91,9 @@ declare -ra symlink_tools=(
 	'gcov-dump'
 	'gcov-tool'
 	'gprof'
+	'gdb'
+	'gdb-add-index'
+	'gstack'
 	'ld'
 	'ld.bfd'
 	'ld.gold'
@@ -816,6 +819,8 @@ for triplet in "${targets[@]}"; do
 	
 	make all --jobs="${max_jobs}"
 	make install
+	unset OBGGCC_LTO
+	unset MINGW_LTO
 	
 	if ! (( is_native )); then
 		for executable in "${toolchain_directory}/${target}/bin/"*; do
