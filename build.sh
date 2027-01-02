@@ -63,17 +63,6 @@ declare -r ninja_directory="${build_directory}/ninja-1.12.1"
 declare -r nz_directory="${workdir}/submodules/nz"
 declare -r nz_prefix="${build_directory}/nz"
 
-declare -a binutils_targets=()
-
-for triplet in "${targets[@]}"; do
-	declare binutils_target="${triplet/-msvcrt/}"
-	binutils_target="${binutils_target/-ucrt/}"
-	
-	if [[ " ${binutils_targets[*]} " != *" ${binutils_target} "* ]]; then
-		binutils_targets+=("${binutils_target}")
-	fi
-done
-
 declare ccflags='-w -O2 -ffunction-sections -fdata-sections'
 declare linkflags='-Xlinker -s'
 
@@ -84,6 +73,17 @@ declare -ra targets=(
 	'i686-w64-mingw32-msvcrt'
 	'i686-w64-mingw32-ucrt'
 )
+
+declare -a binutils_targets=()
+
+for triplet in "${targets[@]}"; do
+	declare binutils_target="${triplet/-msvcrt/}"
+	binutils_target="${binutils_target/-ucrt/}"
+	
+	if [[ " ${binutils_targets[*]} " != *" ${binutils_target} "* ]]; then
+		binutils_targets+=("${binutils_target}")
+	fi
+done
 
 declare -ra symlink_tools=(
 	'addr2line'
@@ -119,6 +119,25 @@ declare -ra symlink_tools=(
 	'strip'
 	'windmc'
 	'windres'
+)
+
+declare -ra binutils_tools=(
+	'ar'
+	'as'
+	'ld'
+	'ld.bfd'
+	'ld.gold'
+	'dwp'
+	'nm'
+	'objcopy'
+	'objdump'
+	'ranlib'
+	'readelf'
+	'strip'
+	'windmc'
+	'windres'
+	'dlltool'
+	'dllwrap'
 )
 
 declare -r PKG_CONFIG_PATH="${toolchain_directory}/lib/pkgconfig"
@@ -802,19 +821,6 @@ make all --jobs="${max_jobs}"
 make install
 
 for triplet in "${targets[@]}"; do
-	for bin in "${symlink_tools[@]}"; do
-		if [[ "${host}" = *'-mingw32' ]] && [[ "${bin}" != 'as' ]]; then
-			cp "${binutils_gnu_wrapper}" "${toolchain_directory}/bin/${triplet}-${bin}${exe}"
-		else
-			ln \
-				--symbolic \
-				--relative \
-				--force \
-				"${toolchain_directory}/bin/${bin}${exe}" \
-				"${toolchain_directory}/bin/${triplet}-${bin}${exe}"
-		fi
-	done
-
 	declare target="${triplet/-msvcrt/}"
 	target="${target/-ucrt/}"
 
@@ -845,6 +851,55 @@ for triplet in "${targets[@]}"; do
 
 	make all-gas --jobs="${max_jobs}"
 	make install-gas
+done
+
+for target in "${binutils_targets[@]}"; do
+	for name in "${symlink_tools[@]}"; do
+		source="${toolchain_directory}/bin/${name}${exe}"
+		destination="${toolchain_directory}/bin/${target}-${name}${exe}"
+		
+		if [ "${name}" = 'as' ] || ! [ -f "${source}" ]; then
+			continue
+		fi
+		
+		if [[ "${host}" = *'-mingw32' ]]; then
+			rm --force "${destination}"
+			cp "${source}" "${destination}"
+		else
+			ln \
+				--symbolic \
+				--relative \
+				--force \
+				"${source}" \
+				"${destination}"
+		fi
+	done
+done
+
+for triplet in "${targets[@]}"; do
+	declare target="${triplet/-msvcrt/}"
+	target="${target/-ucrt/}"
+	
+	for name in "${binutils_tools[@]}"; do
+		source="${toolchain_directory}/bin/${target}-${name}${exe}"
+		destination="${toolchain_directory}/bin/${triplet}-${name}${exe}"
+		
+		if ! [ -f "${source}" ]; then
+			continue
+		fi
+		
+		if [[ "${host}" = *'-mingw32' ]]; then
+			rm --force "${destination}"
+			cp "${source}" "${destination}"
+		else
+			ln \
+				--symbolic \
+				--relative \
+				--force \
+				"${source}" \
+				"${destination}"
+		fi
+	done
 done
 
 unset OBGGCC_LTO
@@ -878,13 +933,6 @@ for triplet in "${targets[@]}"; do
 		extra_configure_flags+=' --enable-host-shared'
 	fi
 	
-	if ! (( is_native )); then
-		for executable in "${toolchain_directory}/${target}/bin/"*; do
-			unlink "${executable}"
-			cp "${binutils_gnu_wrapper}" "${executable}"
-		done
-	fi
-	
 	cd "$(mktemp --directory)"
 	
 	declare sysroot_url="https://github.com/AmanoTeam/MinGW-w64/releases/download/sysroot/${triplet}.tar.xz"
@@ -914,9 +962,18 @@ for triplet in "${targets[@]}"; do
 	
 	rm --force --recursive ./*
 	
-	mv \
-		"${toolchain_directory}/${target}/bin" \
-		"${toolchain_directory}/${triplet}"
+	mkdir --parents "${toolchain_directory}/${triplet}/bin"
+	
+	for name in "${binutils_tools[@]}"; do
+		source="${toolchain_directory}/bin/${target}-${name}${exe}"
+		destination="${toolchain_directory}/${triplet}/bin/${name}${exe}"
+		
+		if ! [ -f "${source}" ]; then
+			continue
+		fi
+		
+		cp "${binutils_gnu_wrapper}" "${destination}"
+	done
 	
 	rm --force --recursive "${toolchain_directory}/${target}"
 	
@@ -998,20 +1055,26 @@ for triplet in "${targets[@]}"; do
 	make install
 	
 	for name in "${symlink_tools[@]}"; do
-		source="${toolchain_directory}/bin/${target}-${name}"
-		destination="${toolchain_directory}/bin/${triplet}-${name}"
+		source="${toolchain_directory}/bin/${target}-${name}${exe}"
+		destination="${toolchain_directory}/bin/${triplet}-${name}${exe}"
 		
 		if ! [ -f "${source}" ]; then
 			continue
 		fi
 		
-		echo "- Symlinking '${source}' to '${destination}'"
-		
-		ln \
-			--symbolic \
-			--relative \
-			"${source}" \
-			"${destination}"
+		if [[ "${host}" = *'-mingw32' ]]; then
+			echo "- Copying '${source}' to '${destination}'"
+			rm --force "${destination}"
+			cp "${source}" "${destination}"
+		else
+			echo "- Symlinking '${source}' to '${destination}'"
+			ln \
+				--symbolic \
+				--relative \
+				--force \
+				"${source}" \
+				"${destination}"
+		fi
 	done
 	
 	echo >> "${toolchain_directory}/${triplet}/include/c++/${gcc_major}/${target}/bits/c++config.h"
